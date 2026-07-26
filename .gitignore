@@ -1,0 +1,3 @@
+# Security credentials
+*.pem
+*.pass

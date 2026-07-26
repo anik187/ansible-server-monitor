@@ -1,0 +1,46 @@
+---
+- name: server monitoring and alert sending 
+  hosts: env_dev
+
+  tasks:
+    - name: get cpu usage
+      shell: mpstat 1 1 | awk '/Average:/ {printf "%0.2f", 100-$NF}'
+      register: cpu_usage
+
+    - name: get ram usage
+      shell: free | awk '/Mem:/ {printf "%0.2f", $3/$2 * 100}'
+      register: mem_usage
+
+    - name: get disk usage 
+      shell: df -h / | awk 'NR == 2 {print $5}' | sed 's/%//' 
+      register: disk_usage
+
+    - name: creating dict from variables
+      set_fact:
+        server_status:
+          cpu: "{{cpu_usage.stdout}}"
+          ram: "{{mem_usage.stdout}}"
+          disk: "{{disk_usage.stdout}}"
+
+
+- name: send report to sysadmin
+  hosts: localhost
+  gather_facts: false
+  vars:
+    cpu_threshold: 80
+    ram_threshold: 85
+    disk_threshold: 90
+
+  tasks:
+    - name: send report via email
+      mail:
+        host: "{{ smtp_host }}"
+        port: "{{ smtp_port }}"
+        username: "{{ smtp_user }}"
+        password: "{{ smtp_pass }}"
+        to: "{{ email_recipient }}"
+        from: "{{ smtp_user }}"
+        subject: "Server Health Report - {{ now(fmt='%Y-%m-%d %H:%M') }}"
+        subtype: html
+        body: "{{ lookup('template', 'server_report.html.j2') }}"
+

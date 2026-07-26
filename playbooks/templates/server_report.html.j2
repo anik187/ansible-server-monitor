@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0;padding:0;background:#f0f2f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#f0f2f5;padding:16px 10px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" style="max-width:600px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,0.06);">
+          <tr>
+            <td style="background:linear-gradient(135deg,#0f172a,#1e3a5f,#2563eb);padding:36px 28px 32px;text-align:center;">
+              <h1 style="margin:0;font-size:24px;font-weight:800;color:#ffffff;letter-spacing:-0.5px;margin-bottom:6px;">Server Health Report</h1>
+              <p style="margin:0;font-size:13px;color:rgba(255,255,255,0.8);">Generated on {{ now(fmt='%Y-%m-%d at %H:%M %Z') }} &bull; {{ groups['env_dev'] | length }} servers monitored</p>
+            </td>
+          </tr>
+
+          {% set ns = namespace(total_cpu=0, total_ram=0, total_disk=0, count=0) %}
+          {% for host in groups['env_dev'] %}
+          {% set status = hostvars[host]['server_status'] | default({}) %}
+          {% set ns.total_cpu = ns.total_cpu + (status.cpu| default(0) | float) %}
+          {% set ns.total_ram = ns.total_ram + (status.ram | default(0) | float) %}
+          {% set ns.total_disk = ns.total_disk + (status.disk | default(0) | float) %}
+          {% set ns.count = ns.count + 1 %}
+          {% endfor %}
+
+          {% set avg_cpu = (ns.total_cpu / ns.count) | round(1) if ns.count > 0 else 0 %}
+          {% set avg_ram = (ns.total_ram / ns.count) | round(1) if ns.count > 0 else 0 %}
+          {% set avg_disk = (ns.total_disk / ns.count) | round(1) if ns.count > 0 else 0 %}
+          {% set cpu_t = cpu_threshold | default(80) | int %}
+          {% set ram_t = ram_threshold | default(85) | int %}
+          {% set disk_t = disk_threshold | default(90) | int %}
+
+          <tr><td style="padding:28px 28px 8px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+              <tr>
+                <td style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#64748b;padding-bottom:16px;border-bottom:1px solid #e2e8f0;">Average Metrics</td>
+              </tr>
+            </table>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+              <tr>
+                <td width="33%" style="padding:16px 7px 0 0;vertical-align:top;">
+                  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-radius:12px;border:1px solid {{ '#86efac' if avg_cpu <= cpu_t else '#fca5a5' }};background:{{ '#ecfdf5' if avg_cpu <= cpu_t else '#fef2f2' }};">
+                    <tr><td style="padding:22px 12px 18px;text-align:center;">
+                      <div style="font-size:26px;margin-bottom:8px;">&#x1f4fa;</div>
+                      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:#64748b;margin-bottom:6px;">CPU</div>
+                      <div style="font-size:32px;font-weight:800;line-height:1.1;color:{{ '#166534' if avg_cpu <= cpu_t else '#991b1b' }};">{{ avg_cpu }}<span style="font-size:14px;font-weight:600;opacity:0.6;vertical-align:super;">%</span></div>
+                      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-top:14px;height:8px;border-radius:4px;background:rgba(0,0,0,0.06);">
+                        <tr><td style="padding:0;"><div style="height:8px;border-radius:4px;background:{{ '#22c55e' if avg_cpu <= cpu_t else '#ef4444' }};width:{{ avg_cpu }}%;"></div></td></tr>
+                      </table>
+                    </td></tr>
+                  </table>
+                </td>
+                <td width="33%" style="padding:16px 7px 0 7px;vertical-align:top;">
+                  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-radius:12px;border:1px solid {{ '#86efac' if avg_ram <= ram_t else '#fca5a5' }};background:{{ '#ecfdf5' if avg_ram <= ram_t else '#fef2f2' }};">
+                    <tr><td style="padding:22px 12px 18px;text-align:center;">
+                      <div style="font-size:26px;margin-bottom:8px;">&#x1f4be;</div>
+                      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:#64748b;margin-bottom:6px;">RAM</div>
+                      <div style="font-size:32px;font-weight:800;line-height:1.1;color:{{ '#166534' if avg_ram <= ram_t else '#991b1b' }};">{{ avg_ram }}<span style="font-size:14px;font-weight:600;opacity:0.6;vertical-align:super;">%</span></div>
+                      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-top:14px;height:8px;border-radius:4px;background:rgba(0,0,0,0.06);">
+                        <tr><td style="padding:0;"><div style="height:8px;border-radius:4px;background:{{ '#22c55e' if avg_ram <= ram_t else '#ef4444' }};width:{{ avg_ram }}%;"></div></td></tr>
+                      </table>
+                    </td></tr>
+                  </table>
+                </td>
+                <td width="33%" style="padding:16px 0 0 7px;vertical-align:top;">
+                  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-radius:12px;border:1px solid {{ '#86efac' if avg_disk <= disk_t else '#fca5a5' }};background:{{ '#ecfdf5' if avg_disk <= disk_t else '#fef2f2' }};">
+                    <tr><td style="padding:22px 12px 18px;text-align:center;">
+                      <div style="font-size:26px;margin-bottom:8px;">&#x1f4c0;</div>
+                      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:#64748b;margin-bottom:6px;">Disk</div>
+                      <div style="font-size:32px;font-weight:800;line-height:1.1;color:{{ '#166534' if avg_disk <= disk_t else '#991b1b' }};">{{ avg_disk }}<span style="font-size:14px;font-weight:600;opacity:0.6;vertical-align:super;">%</span></div>
+                      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-top:14px;height:8px;border-radius:4px;background:rgba(0,0,0,0.06);">
+                        <tr><td style="padding:0;"><div style="height:8px;border-radius:4px;background:{{ '#22c55e' if avg_disk <= disk_t else '#ef4444' }};width:{{ avg_disk }}%;"></div></td></tr>
+                      </table>
+                    </td></tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+          </td></tr>
+
+          <tr><td style="padding:8px 28px 28px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+              <tr>
+                <td style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#64748b;padding-bottom:16px;border-bottom:1px solid #e2e8f0;">Per-Server Breakdown</td>
+              </tr>
+            </table>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+              <tr>
+                <td style="padding:16px 0 0 0;">
+                  {% for host in groups['env_dev'] %}
+                  {% set s = hostvars[host]['server_status'] | default({}) %}
+                  {% set cpu = s.cpu | default(0) | float %}
+                  {% set ram = s.ram | default(0) | float %}
+                  {% set disk = s.disk | default(0) | float %}
+                  {% set all_healthy = cpu <= cpu_t and ram <= ram_t and disk <= disk_t %}
+                  {% set card_bg = '#ecfdf5' if all_healthy else '#fef2f2' %}
+                  {% set card_border = '#86efac' if all_healthy else '#fca5a5' %}
+                  {% set text_color = '#166534' if all_healthy else '#991b1b' %}
+                  {% set bar_color = '#22c55e' if all_healthy else '#ef4444' %}
+                  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-bottom:12px;border-radius:12px;border:1px solid {{ card_border }};background:{{ card_bg }};">
+                    <tr><td style="padding:18px 20px;">
+                      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+                        <tr>
+                          <td style="font-weight:700;font-size:15px;color:{{ text_color }};padding-bottom:14px;">
+                            <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:{{ '#22c55e' if all_healthy else '#ef4444' }};vertical-align:middle;margin-right:8px;"></span>
+                            {{ host }}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="padding-bottom:10px;">
+                            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+                              <tr>
+                                <td width="36" style="font-size:12px;font-weight:600;color:#64748b;vertical-align:middle;padding:0;">CPU</td>
+                                <td style="vertical-align:middle;padding:0 10px;">
+                                  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="height:8px;border-radius:4px;background:rgba(0,0,0,0.06);">
+                                    <tr><td style="padding:0;"><div style="height:8px;border-radius:4px;background:{{ '#22c55e' if cpu <= cpu_t else '#ef4444' }};width:{{ cpu }}%;"></div></td></tr>
+                                  </table>
+                                </td>
+                                <td width="46" style="font-size:13px;font-weight:700;color:{{ '#166534' if cpu <= cpu_t else '#991b1b' }};text-align:right;vertical-align:middle;padding:0;">{{ cpu }}%</td>
+                              </tr>
+                            </table>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="padding-bottom:10px;">
+                            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+                              <tr>
+                                <td width="36" style="font-size:12px;font-weight:600;color:#64748b;vertical-align:middle;padding:0;">RAM</td>
+                                <td style="vertical-align:middle;padding:0 10px;">
+                                  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="height:8px;border-radius:4px;background:rgba(0,0,0,0.06);">
+                                    <tr><td style="padding:0;"><div style="height:8px;border-radius:4px;background:{{ '#22c55e' if ram <= ram_t else '#ef4444' }};width:{{ ram }}%;"></div></td></tr>
+                                  </table>
+                                </td>
+                                <td width="46" style="font-size:13px;font-weight:700;color:{{ '#166534' if ram <= ram_t else '#991b1b' }};text-align:right;vertical-align:middle;padding:0;">{{ ram }}%</td>
+                              </tr>
+                            </table>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+                              <tr>
+                                <td width="36" style="font-size:12px;font-weight:600;color:#64748b;vertical-align:middle;padding:0;">Disk</td>
+                                <td style="vertical-align:middle;padding:0 10px;">
+                                  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="height:8px;border-radius:4px;background:rgba(0,0,0,0.06);">
+                                    <tr><td style="padding:0;"><div style="height:8px;border-radius:4px;background:{{ '#22c55e' if disk <= disk_t else '#ef4444' }};width:{{ disk }}%;"></div></td></tr>
+                                  </table>
+                                </td>
+                                <td width="46" style="font-size:13px;font-weight:700;color:{{ '#166534' if disk <= disk_t else '#991b1b' }};text-align:right;vertical-align:middle;padding:0;">{{ disk }}%</td>
+                              </tr>
+                            </table>
+                          </td>
+                        </tr>
+                      </table>
+                    </td></tr>
+                  </table>
+                  {% endfor %}
+                </td>
+              </tr>
+            </table>
+          </td></tr>
+
+          <tr>
+            <td style="padding:24px 28px;text-align:center;background:linear-gradient(135deg,#0f172a,#1e3a5f);color:rgba(255,255,255,0.7);font-size:12px;line-height:1.8;">
+              <div>
+                <span style="display:inline-block;background:rgba(255,255,255,0.1);padding:3px 14px;border-radius:20px;font-size:11px;font-weight:600;color:white;margin:4px 3px;">CPU &le; {{ cpu_t }}%</span>
+                <span style="display:inline-block;background:rgba(255,255,255,0.1);padding:3px 14px;border-radius:20px;font-size:11px;font-weight:600;color:white;margin:4px 3px;">RAM &le; {{ ram_t }}%</span>
+                <span style="display:inline-block;background:rgba(255,255,255,0.1);padding:3px 14px;border-radius:20px;font-size:11px;font-weight:600;color:white;margin:4px 3px;">Disk &le; {{ disk_t }}%</span>
+              </div>
+              <div style="margin-top:10px;font-size:11px;opacity:0.6;">Generated by Ansible &bull; {{ now(fmt='%Y-%m-%d %H:%M %Z') }}</div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

@@ -1,0 +1,19 @@
+---
+- name: update server 
+  hosts: env_dev
+  become: yes
+
+  tasks:
+    - name: update system
+      apt:
+        name: '*'
+        state: latest
+        update_cache: yes
+      when: ansible_facts['os_family']  == 'Debian'
+
+    - name: install sysstat
+      apt:
+        name: sysstat
+        state: present
+        update_cache: yes
+      when: ansible_facts['os_family'] == 'Debian'
