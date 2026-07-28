@@ -190,8 +190,15 @@ ansible-vault edit playbooks/group_vars/all.yaml
 
 ## Quick Start
 
+> ⚠️ **Before running the scripts**, open `create_ec2_servers.sh` and replace the following with your own AWS resources:
+> - **`--key-name`** — use your own EC2 key pair names (e.g. `ansible_master`, `ansible_worker_server`)
+> - **`--security-group-ids`** — replace with your own security group IDs
+> - **`--image-id`** — optionally change the AMI ID (currently Ubuntu 24.04 LTS in ap-south-2)
+>
+> The same key pair names are referenced in `playbooks/inventory/aws_ec2.yaml` (`ansible_ssh_private_key_file`) — make sure the `.pem` files exist locally.
+
 ```bash
-# 1. Provision infrastructure
+# 1. Create EC2 instances
 ./create_ec2_servers.sh --master
 ./create_ec2_servers.sh --worker
 
